@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@layer utilities {
+  .glass-panel {
+    box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.02),
+                0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  }
+}
+
+:root {
+  color-scheme: dark;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 15% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+    radial-gradient(circle at 85% 30%, rgba(16, 185, 129, 0.05) 0%, transparent 50%);
+  background-color: #06080F;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  height: 100vh;
+  color: #e2e8f0;
+}
+
+#root {
+  height: 100vh;
+  width: 100vw;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.06); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* SVG flowing line animation */
+@keyframes flow-dash {
+  to { stroke-dashoffset: -12; }
+}
+.animate-flow-dash {
+  animation: flow-dash 1s linear infinite;
+}
+
+/* Glow pulse for approval card */
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(234, 179, 8, 0.05); }
+  50% { box-shadow: 0 0 40px rgba(234, 179, 8, 0.12), 0 0 60px rgba(234, 179, 8, 0.04); }
+}
+.animate-glow-pulse {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+/* Indeterminate progress bar */
+@keyframes indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+/* Markdown styling for chat responses */
+@layer base {
+  .chat-markdown h1 { font-size: 16px; font-weight: 700; color: #e2e8f0; margin: 14px 0 8px; }
+  .chat-markdown h2 { font-size: 15px; font-weight: 600; color: #e2e8f0; margin: 12px 0 6px; }
+  .chat-markdown h3 { font-size: 14px; font-weight: 600; color: #cbd5e1; margin: 10px 0 4px; }
+  .chat-markdown p { font-size: 13px; color: #cbd5e1; line-height: 1.6; margin: 6px 0; }
+  .chat-markdown strong { color: #f1f5f9; font-weight: 600; }
+  .chat-markdown em { color: #94a3b8; font-style: italic; }
+  .chat-markdown ul, .chat-markdown ol { font-size: 13px; color: #cbd5e1; padding-left: 18px; margin: 6px 0; }
+  .chat-markdown li { margin: 3px 0; line-height: 1.5; }
+  .chat-markdown code { font-size: 12px; color: #93c5fd; background: rgba(59,130,246,0.1); padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+  .chat-markdown pre { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 12px; margin: 8px 0; overflow-x: auto; }
+  .chat-markdown pre code { background: none; padding: 0; }
+  .chat-markdown table { width: 100%; font-size: 12px; border-collapse: collapse; margin: 10px 0; }
+  .chat-markdown th { color: #e2e8f0; font-weight: 600; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; background: rgba(255,255,255,0.02); }
+  .chat-markdown td { color: #94a3b8; padding: 6px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .chat-markdown tr:hover td { color: #cbd5e1; }
+  .chat-markdown hr { border: none; border-top: 1px solid rgba(255,255,255,0.06); margin: 12px 0; }
+  .chat-markdown blockquote { border-left: 3px solid rgba(59,130,246,0.3); padding-left: 12px; color: #94a3b8; margin: 8px 0; }
+  .chat-markdown a { color: #60a5fa; text-decoration: underline; }
+}

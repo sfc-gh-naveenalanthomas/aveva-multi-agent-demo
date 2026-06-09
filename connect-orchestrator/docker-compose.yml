@@ -1,0 +1,20 @@
+services:
+  autonomous-ops:
+    build: .
+    ports:
+      - "3001:3001"
+    volumes:
+      - ~/.snowflake:/root/.snowflake:ro
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - SNOWFLAKE_ACCOUNT=${SNOWFLAKE_ACCOUNT:-SFSENORTHAMERICA-POLARIS1}
+      - SNOWFLAKE_USER=${SNOWFLAKE_USER:-nthomas}
+      - SNOWFLAKE_PASSWORD=${SNOWFLAKE_PASSWORD}
+      - SNOWFLAKE_WAREHOUSE=${SNOWFLAKE_WAREHOUSE:-compute_wh}
+      - SNOWFLAKE_ROLE=${SNOWFLAKE_ROLE:-accountadmin}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - ALERT_EMAIL=${ALERT_EMAIL:-ops@company.com}
