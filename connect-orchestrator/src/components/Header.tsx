@@ -23,7 +23,7 @@ export function Header({ onSettingsClick }: { onSettingsClick: () => void }) {
         <img src="/connect-logo.svg" alt="Connect" className="w-9 h-9 rounded-md object-contain flex-shrink-0" />
         <div className="flex flex-col">
           <h1 className="text-xl font-semibold tracking-wide text-slate-100 whitespace-nowrap leading-tight">
-            Connect<span className="font-light text-blue-400">Orchestrator</span>
+            Glencore<span className="font-light text-blue-400">OpIntel</span>
           </h1>
           <span className="text-xs uppercase tracking-[0.15em] text-slate-500 font-medium flex items-center gap-1">
             Powered by
@@ -38,7 +38,7 @@ export function Header({ onSettingsClick }: { onSettingsClick: () => void }) {
         <img src="/snowflake-logo.svg" alt="Snowflake" className="w-6 h-6" />
         <div className="flex flex-col">
           <span className="text-sm font-bold text-[#29B5E8]">Snowflake Cortex</span>
-          <span className="text-[10px] text-[#29B5E8]/60 font-medium">Alberta Mining & Water Ops</span>
+          <span className="text-[10px] text-[#29B5E8]/60 font-medium">KCC — Copper & Cobalt Operations</span>
         </div>
       </div>
 

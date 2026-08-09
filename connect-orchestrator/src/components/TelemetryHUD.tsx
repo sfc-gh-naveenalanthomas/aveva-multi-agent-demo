@@ -5,9 +5,9 @@ export function TelemetryHUD() {
   const telemetry = useSwarmStore(s => s.telemetry)
   const totalSavings = useSwarmStore(s => s.totalSavings)
 
-  // Agent Value = savings / compute cost (ROI multiplier)
+  // Agent Value = savings / compute cost (ROI multiplier, capped at 500x)
   const agentROI = telemetry.computeCost > 0
-    ? Math.round(totalSavings / telemetry.computeCost)
+    ? Math.min(Math.round(totalSavings / telemetry.computeCost), 500)
     : 0
 
   return (

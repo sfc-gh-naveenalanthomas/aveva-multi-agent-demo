@@ -36,12 +36,12 @@ function bearingPrediction(): ScenarioData {
 
   return {
     type: "prediction",
-    title: "Bearing Failure Predicted — Process Water Pump",
+    title: "Bearing Failure Predicted — Flotation Circuit Pump",
     severity: "critical",
-    asset: "PMP-DMA04-06",
-    description: `Process water pump PMP-DMA04-06 thrust bearing temperature rising steadily at ${ratePerDay.toFixed(1)}°C/day over 14 days. Current: ${currentTemp.toFixed(1)}°C. Predicted to exceed critical ${criticalThreshold}°C threshold in ${daysToFailure} days. This pump feeds the tailings treatment circuit — failure would halt water recycling operations.`,
+    asset: "FP-FLOT-A06",
+    description: `Flotation circuit pump FP-FLOT-A06 thrust bearing temperature rising steadily at ${ratePerDay.toFixed(1)}°C/day over 14 days. Current: ${currentTemp.toFixed(1)}°C. Predicted to exceed critical ${criticalThreshold}°C threshold in ${daysToFailure} days. This pump feeds copper flotation cell bank A — failure would halt concentrate production on Line 1.`,
     details: {
-      "Asset": "PMP-DMA04-06 (Tailings Water Circuit)",
+      "Asset": "FP-FLOT-A06 (Flotation Circuit A — Copper Line 1)",
       "Current Temp": `${currentTemp.toFixed(1)}°C`,
       "Rate of Rise": `${ratePerDay.toFixed(1)}°C/day`,
       "Critical Threshold": `${criticalThreshold}°C`,
@@ -49,8 +49,8 @@ function bearingPrediction(): ScenarioData {
       "OEM Reference": "SKF Bulletin B-2024-003",
       "Part Number": "SKF 6310-2RS-C3",
     },
-    recommendation: "Schedule bearing replacement during planned downtime this Thursday. SAP PO auto-generated.",
-    costImpact: { planned: 4200, unplanned: 67000, savings: 62800 },
+    recommendation: "Schedule bearing replacement during planned mill reline this Thursday. SAP PO auto-generated.",
+    costImpact: { planned: 4200, unplanned: 18500, savings: 14300 },
     requiresApproval: true,
     agentsUsed: ["field", "knowledge", "predictive"],
   };
@@ -58,26 +58,26 @@ function bearingPrediction(): ScenarioData {
 
 // ─── Energy Price Optimization (uses real DART prices) ──────────────────────
 function energyOptimization(): ScenarioData {
-  const currentPrice = 78 + Math.random() * 20; // Simulate current high price
-  const offPeakPrice = 38 + Math.random() * 10; // Off-peak forecast
-  const dailySavings = ((currentPrice - offPeakPrice) / currentPrice) * 480; // ~$340/day
+  const currentPrice = 2800 + Math.random() * 600; // Eskom R/MWh
+  const offPeakPrice = 1200 + Math.random() * 300; // Off-peak
+  const dailySavings = ((currentPrice - offPeakPrice) / currentPrice) * 4000; // ~$2,400/day for SAG mill
 
   return {
     type: "energy",
-    title: "Energy Cost Optimization — Pump Load Shifting",
+    title: "Energy Cost Optimization — SAG Mill Load Shifting",
     severity: "info",
-    description: `ERCOT electricity at $${currentPrice.toFixed(0)}/MWh now (peak). Forecast drops to $${offPeakPrice.toFixed(0)}/MWh at 2:00 AM (off-peak). Non-critical process water pumps in DMA02 and DMA03 can be shifted to off-peak without impacting mine dewatering or tailings treatment.`,
+    description: `Eskom electricity at R${currentPrice.toFixed(0)}/MWh now (peak tariff). Forecast drops to R${offPeakPrice.toFixed(0)}/MWh at 22:00 (off-peak). SAG mill secondary grinding circuit and non-critical tailings reclaim pumps can be shifted to off-peak without impacting copper concentrate throughput.`,
     details: {
-      "Current Price": `$${currentPrice.toFixed(0)}/MWh (peak)`,
-      "Off-Peak Price": `$${offPeakPrice.toFixed(0)}/MWh`,
-      "Daily Savings": `$${dailySavings.toFixed(0)}`,
-      "Monthly Savings": `$${(dailySavings * 22).toFixed(0)}`,
-      "Affected Pumps": "DMA02 + DMA03 (non-critical fill)",
-      "Shift Window": "2:00 AM – 6:00 AM",
-      "Constraint": "DMA01/DMA04 critical pumps unaffected",
+      "Current Price": `R${currentPrice.toFixed(0)}/MWh (Eskom peak)`,
+      "Off-Peak Price": `R${offPeakPrice.toFixed(0)}/MWh`,
+      "Daily Savings": `R${dailySavings.toFixed(0)} (~$${Math.round(dailySavings / 18)})`,
+      "Monthly Savings": `$${Math.round((dailySavings / 18) * 22).toLocaleString()}`,
+      "Affected Assets": "SAG Mill #2 (secondary grind) + Tailings Reclaim Pumps",
+      "Shift Window": "22:00 – 05:00 (off-peak tariff)",
+      "Constraint": "Primary SAG Mill + Flotation circuits unaffected",
     },
-    recommendation: "Shift DMA02/DMA03 process water pumps to off-peak window (2AM-6AM)",
-    costImpact: { planned: 0, unplanned: 0, savings: dailySavings * 22 },
+    recommendation: "Shift SAG Mill #2 secondary grinding and tailings reclaim to off-peak window (22:00-05:00)",
+    costImpact: { planned: 0, unplanned: 0, savings: Math.round((dailySavings / 18) * 22) },
     requiresApproval: true,
     agentsUsed: ["energy"],
   };
@@ -87,26 +87,26 @@ function energyOptimization(): ScenarioData {
 function slaCompliance(): ScenarioData {
   const currentRate = 94 + Math.random() * 2; // Below 98% SLA
   const slaTarget = 98;
-  const penaltyPerPoint = 12000;
+  const penaltyPerPoint = 6000;
   const gap = slaTarget - currentRate;
   const penaltyRisk = gap * penaltyPerPoint;
 
   return {
     type: "sla",
-    title: "SLA Compliance Risk — Ore Haulage Contract",
+    title: "SLA Compliance Risk — Copper Concentrate Shipment",
     severity: "warning",
-    description: `Current month ore delivery rate: ${currentRate.toFixed(1)}% on-time (SLA target: ${slaTarget}%). ${gap.toFixed(1)} points below threshold. Penalty risk: $${penaltyRisk.toFixed(0)}. Root causes: Truck 105 engine diagnostic downtime (3 missed deliveries) + adverse weather delays on haul road.`,
+    description: `Current month copper concentrate delivery rate: ${currentRate.toFixed(1)}% on-time (SLA target: ${slaTarget}%). ${gap.toFixed(1)} points below threshold. Penalty risk: $${penaltyRisk.toFixed(0)}. Root causes: HT-105 engine diagnostic downtime (2 missed loads to Dar es Salaam rail) + conveyor belt tear on primary crusher feed.`,
     details: {
-      "Contract": "Ore Haulage — Northern Basin Processing Plant",
+      "Contract": "Copper Concentrate — Jinchuan Group (Dar es Salaam CIF)",
       "Current Rate": `${currentRate.toFixed(1)}%`,
       "SLA Target": `${slaTarget}%`,
       "Gap": `${gap.toFixed(1)}%`,
       "Penalty Risk": `$${penaltyRisk.toFixed(0)}/month`,
-      "Root Cause 1": "Truck 105 — 3 missed deliveries (engine diagnostic)",
-      "Root Cause 2": "Weather delays on north haul road",
+      "Root Cause 1": "HT-105 — 2 missed loads (engine diagnostic)",
+      "Root Cause 2": "Conveyor CB-201 belt tear — 4hr repair",
     },
-    recommendation: "Reassign Truck 103 (healthy, proximate) to cover Truck 105's remaining ore haulage routes this week",
-    costImpact: { planned: 2400, unplanned: penaltyRisk, savings: penaltyRisk - 2400 },
+    recommendation: "Reassign HT-103 (healthy, proximate) to cover HT-105's remaining ore haul routes to rail siding this week",
+    costImpact: { planned: 3600, unplanned: penaltyRisk, savings: penaltyRisk - 3600 },
     requiresApproval: true,
     agentsUsed: ["fleet", "cost"],
   };
@@ -115,29 +115,29 @@ function slaCompliance(): ScenarioData {
 // ─── Cross-Domain Correlation (weather + trucks) ────────────────────────────
 function weatherCorrelation(): ScenarioData {
   const fuelRate = 46 + Math.random() * 4; // Slightly elevated
-  const windSpeed = 42 + Math.random() * 10;
-  const windContribution = 0.3; // 30% explained by wind
-  const adjustedAnomaly = fuelRate * (1 - windContribution);
+  const humidity = 82 + Math.random() * 10;
+  const humidityContribution = 0.3; // 30% explained by humidity
+  const adjustedAnomaly = fuelRate * (1 - humidityContribution);
   const isRealAnomaly = adjustedAnomaly > 38;
 
   return {
     type: "correlation",
     title: "Cross-Domain Correlation: Haul Truck Fuel + Weather",
     severity: isRealAnomaly ? "warning" : "info",
-    asset: "Truck 105",
-    description: `Haul truck 105 fuel rate ${fuelRate.toFixed(1)} L/h on the north pit haul road (threshold: 45 L/h). Cross-referencing with site weather station: wind speed ${windSpeed.toFixed(0)} km/h. Historical analysis shows wind accounts for ~30% of fuel variation on high-wind days at this site. ${isRealAnomaly ? "Adjusted rate still elevated — schedule engine diagnostic at next shift change." : "Adjusted for wind: within normal range. No action needed — false alarm avoided."}`,
+    asset: "HT-105",
+    description: `Haul truck HT-105 fuel rate ${fuelRate.toFixed(1)} L/h on the main pit haul road (threshold: 45 L/h). Cross-referencing with site weather station: humidity ${humidity.toFixed(0)}% + recent rainfall. Historical analysis shows wet haul roads account for ~30% of fuel variation at KCC. ${isRealAnomaly ? "Adjusted rate still elevated — schedule engine diagnostic at next shift change." : "Adjusted for conditions: within normal range. No action needed — false alarm avoided."}`,
     details: {
-      "Asset": "Truck 105 (CAT 797F)",
-      "Haul Road": "North Pit → Crusher",
+      "Asset": "HT-105 (CAT 797F)",
+      "Haul Road": "Main Pit → Primary Crusher",
       "Raw Fuel Rate": `${fuelRate.toFixed(1)} L/h`,
-      "Site Wind Speed": `${windSpeed.toFixed(0)} km/h`,
-      "Wind Contribution": "~30% (historical model)",
+      "Site Humidity": `${humidity.toFixed(0)}%`,
+      "Road Condition Contribution": "~30% (historical model)",
       "Adjusted Rate": `${adjustedAnomaly.toFixed(1)} L/h`,
       "Verdict": isRealAnomaly ? "Investigate at shift change" : "False alarm avoided",
     },
     recommendation: isRealAnomaly
-      ? "Schedule engine diagnostic for Truck 105 at next shift change"
-      : "No action — site wind conditions explain elevated fuel rate. Alert suppressed.",
+      ? "Schedule engine diagnostic for HT-105 at next shift change"
+      : "No action — wet haul road conditions explain elevated fuel rate. Alert suppressed.",
     requiresApproval: isRealAnomaly,
     agentsUsed: ["fleet", "predictive"],
   };
@@ -149,18 +149,18 @@ function shiftHandover(): ScenarioData {
     type: "handover",
     title: "Shift Handover Summary",
     severity: "info",
-    description: "End of shift automated summary generated by the orchestrator.",
+    description: "End of shift automated summary generated by the orchestrator for KCC day → night shift changeover.",
     details: {
       "Anomalies Detected": "3",
       "Actions Proposed": "2",
       "Actions Approved": "1 (bearing replacement PO)",
-      "Actions Dismissed": "1 (energy shift — deferred)",
-      "Fleet Status": "9/10 trucks nominal, Truck 105 monitoring",
-      "Pump Status": "24/25 pumps nominal, PMP-DMA04-06 watch",
+      "Actions Dismissed": "1 (SAG mill shift — deferred to ops manager)",
+      "Fleet Status": "11/12 trucks nominal, HT-105 monitoring",
+      "Pump Status": "23/24 pumps nominal, FP-FLOT-A06 watch",
       "Cost Avoided": "$62,800",
-      "Next Shift Priority": "Monitor PMP-DMA04-06 bearing temp",
+      "Next Shift Priority": "Monitor FP-FLOT-A06 bearing temp + HT-105 fuel diagnostic",
     },
-    recommendation: "Brief incoming operator on Truck 105 fuel investigation and PMP-DMA04-06 bearing trend",
+    recommendation: "Brief incoming night shift operator on HT-105 fuel investigation and FP-FLOT-A06 bearing trend",
     requiresApproval: false,
     agentsUsed: ["fleet", "field", "predictive", "cost"],
   };
@@ -174,20 +174,20 @@ function sapSparePartOrder(): ScenarioData {
     type: "prediction",
     title: "SAP Purchase Order: Bearing Replacement Kit",
     severity: "warning",
-    asset: "PMP-DMA04-06",
-    description: `Based on predicted bearing failure in 8 days, automatically generated SAP Purchase Order for SKF 6310-2RS-C3 bearing kit. Vendor: SKF Industrial Supply. Lead time: ${leadTime} business days. Expedited shipping selected to arrive before planned maintenance window.`,
+    asset: "FP-FLOT-A06",
+    description: `Based on predicted bearing failure in 8 days, automatically generated SAP Purchase Order for SKF 6310-2RS-C3 bearing kit. Vendor: SKF Industrial Supply (Johannesburg). Lead time: ${leadTime} business days. Expedited shipping to KCC site selected to arrive before planned mill reline window.`,
     details: {
       "SAP PO Number": `PO-4500${Math.floor(Math.random() * 9000 + 1000)}`,
       "Material": "SKF 6310-2RS-C3 Bearing Kit",
-      "Vendor": "SKF Industrial Supply (Vendor #10042)",
+      "Vendor": "SKF Industrial Supply JHB (Vendor #10042)",
       "Quantity": "1 set (bearing + seals + grease)",
       "Unit Cost": `$${partCost.toLocaleString()}`,
       "Lead Time": `${leadTime} business days`,
-      "Delivery Date": "Thursday (planned maintenance window)",
-      "Cost Center": "CC-4400 (Pump Maintenance)",
+      "Delivery Date": "Thursday (planned mill reline window)",
+      "Cost Center": "CC-4400 (KCC Flotation Maintenance)",
     },
-    recommendation: `Approve SAP PO for $${partCost.toLocaleString()} — bearing kit from SKF. Arrives in ${leadTime} days, aligned with Thursday downtime.`,
-    costImpact: { planned: partCost, unplanned: 67000, savings: 67000 - partCost },
+    recommendation: `Approve SAP PO for $${partCost.toLocaleString()} — bearing kit from SKF JHB. Arrives in ${leadTime} days, aligned with Thursday reline.`,
+    costImpact: { planned: partCost, unplanned: 18500, savings: 18500 - partCost },
     requiresApproval: true,
     agentsUsed: ["predictive", "knowledge", "cost"],
   };
@@ -195,26 +195,26 @@ function sapSparePartOrder(): ScenarioData {
 
 // ─── Salesforce Case: SLA Breach Notification ────────────────────────────────
 function salesforceSLACase(): ScenarioData {
-  const customer = ["Northland Mining Co", "Pacific Resources Ltd", "Atlas Minerals", "Meridian Oil & Gas"][Math.floor(Math.random() * 4)];
-  const penaltyAmount = Math.round(8000 + Math.random() * 12000);
-  const missedDeliveries = Math.floor(Math.random() * 3) + 2;
+  const customer = ["Jinchuan Group", "Aurubis AG", "Glencore Trading AG", "Umicore NV"][Math.floor(Math.random() * 4)];
+  const penaltyAmount = Math.round(5000 + Math.random() * 8000);
+  const missedShipments = Math.floor(Math.random() * 3) + 2;
   return {
     type: "sla",
     title: `Salesforce Case: SLA Breach Alert — ${customer}`,
     severity: "critical",
-    description: `Contract with ${customer} has breached the 98% on-time SLA threshold. Current month performance: 94.2%. ${missedDeliveries} deliveries missed deadline. Auto-generating Salesforce case for account manager notification and penalty calculation.`,
+    description: `Copper concentrate offtake contract with ${customer} has breached the 98% on-time shipment SLA. Current month: 94.2%. ${missedShipments} rail shipments missed deadline to Dar es Salaam port. Auto-generating Salesforce case for commercial team and penalty calculation.`,
     details: {
       "Salesforce Case": `CS-${Math.floor(Math.random() * 90000 + 10000)}`,
       "Account": customer,
-      "Contract": `CNR-2026-${Math.floor(Math.random() * 90 + 10)}`,
-      "SLA Target": "98% on-time",
+      "Contract": `CU-KCC-2026-${Math.floor(Math.random() * 90 + 10)}`,
+      "SLA Target": "98% on-time shipment",
       "Actual": "94.2%",
-      "Missed Deliveries": `${missedDeliveries} this month`,
+      "Missed Shipments": `${missedShipments} rail loads this month`,
       "Penalty Clause": `$${penaltyAmount.toLocaleString()}/month below target`,
-      "Account Manager": "Sarah Mitchell",
+      "Commercial Manager": "Pierre Mwamba (Glencore Trading)",
     },
-    recommendation: `Approve Salesforce case creation for ${customer} SLA breach. Notify account manager Sarah Mitchell. Penalty exposure: $${penaltyAmount.toLocaleString()}/month.`,
-    costImpact: { planned: 2400, unplanned: penaltyAmount, savings: penaltyAmount - 2400 },
+    recommendation: `Approve Salesforce case creation for ${customer} SLA breach. Notify commercial manager Pierre Mwamba. Penalty exposure: $${penaltyAmount.toLocaleString()}/month.`,
+    costImpact: { planned: 3600, unplanned: penaltyAmount, savings: penaltyAmount - 3600 },
     requiresApproval: true,
     agentsUsed: ["cost", "fleet"],
   };
@@ -222,27 +222,27 @@ function salesforceSLACase(): ScenarioData {
 
 // ─── Fleet Reassignment: Truck Swap ──────────────────────────────────────────
 function fleetReassignment(): ScenarioData {
-  const problemTruck = "Truck 105";
-  const replacementTruck = ["Truck 103", "Truck 108", "Truck 110"][Math.floor(Math.random() * 3)];
-  const routesRemaining = Math.floor(Math.random() * 4) + 3;
+  const problemTruck = "HT-105";
+  const replacementTruck = ["HT-103", "HT-108", "HT-110"][Math.floor(Math.random() * 3)];
+  const loadsRemaining = Math.floor(Math.random() * 4) + 3;
   return {
     type: "correlation",
     title: `Fleet Reassignment: ${replacementTruck} → ${problemTruck}'s Routes`,
     severity: "warning",
     asset: problemTruck,
-    description: `${problemTruck} has elevated fuel consumption and pending engine diagnostic. ${routesRemaining} delivery routes remaining this week. AI recommends reassigning ${replacementTruck} (healthy, proximate location, compatible payload capacity) to cover remaining routes and avoid further SLA impact.`,
+    description: `${problemTruck} has elevated fuel consumption and pending engine diagnostic. ${loadsRemaining} ore loads remaining to rail siding this shift. AI recommends reassigning ${replacementTruck} (healthy, proximate location at waste dump, compatible 360t payload) to cover remaining loads and avoid further shipment SLA impact.`,
     details: {
       "Problem Truck": problemTruck,
       "Issue": "Elevated fuel rate + pending diagnostic",
       "Replacement": replacementTruck,
-      "Routes to Cover": `${routesRemaining} remaining this week`,
-      "Distance": "12 km from current position",
-      "Payload Match": "✓ Compatible (120t capacity)",
-      "ETA to First Pickup": "45 minutes",
+      "Loads to Cover": `${loadsRemaining} remaining this shift`,
+      "Distance": "8 km from waste dump to main pit",
+      "Payload Match": "✓ Compatible (360t capacity)",
+      "ETA to First Load": "35 minutes",
       "Dispatch System": "SAP TM (Transport Management)",
     },
-    recommendation: `Reassign ${replacementTruck} to cover ${problemTruck}'s ${routesRemaining} remaining routes. Update SAP Transport Management dispatch.`,
-    costImpact: { planned: 1800, unplanned: 28000, savings: 26200 },
+    recommendation: `Reassign ${replacementTruck} to cover ${problemTruck}'s ${loadsRemaining} remaining ore loads to rail siding. Update SAP Transport Management dispatch.`,
+    costImpact: { planned: 1800, unplanned: 12000, savings: 10200 },
     requiresApproval: true,
     agentsUsed: ["fleet", "cost"],
   };
@@ -250,7 +250,7 @@ function fleetReassignment(): ScenarioData {
 
 // ─── SAP Work Order: Preventive Maintenance ──────────────────────────────────
 function sapMaintenanceWorkOrder(): ScenarioData {
-  const pump = ["PMP-DMA02B-17", "PMP-DMA03A-09", "PMP-DMA01C-13"][Math.floor(Math.random() * 3)];
+  const pump = ["FP-FLOT-B03", "FP-TAIL-R02", "FP-AMD-01"][Math.floor(Math.random() * 3)];
   const runHours = Math.floor(2600 + Math.random() * 400);
   return {
     type: "prediction",
@@ -266,10 +266,10 @@ function sapMaintenanceWorkOrder(): ScenarioData {
       "Maintenance Type": "Preventive — bearing inspection + lubrication",
       "Estimated Duration": "4 hours",
       "Required Personnel": "1 Mechanical Technician",
-      "Scheduled Window": "Next Tuesday 6:00 AM",
+      "Scheduled Window": "Next Tuesday 06:00 (shift start)",
     },
-    recommendation: `Approve SAP Work Order for ${pump} preventive maintenance. Schedule during low-demand window (Tuesday 6AM).`,
-    costImpact: { planned: 2800, unplanned: 45000, savings: 42200 },
+    recommendation: `Approve SAP Work Order for ${pump} preventive maintenance. Schedule during low-throughput window (Tuesday 06:00).`,
+    costImpact: { planned: 2800, unplanned: 15000, savings: 12200 },
     requiresApproval: true,
     agentsUsed: ["field", "knowledge", "predictive"],
   };

@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glencore · AVEVA + Snowflake</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #04060c;
+  --surface: #0d1117;
+  --border: rgba(255,255,255,0.06);
+  --teal: #00D4AA;
+  --blue: #29B5E8;
+  --orange: #F97316;
+  --green: #22C55E;
+  --purple: #8B5CF6;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #475569;
+}
+body {
+  background: var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+  color: var(--text);
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ─── Header ─── */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.2rem 3rem;
+  border-bottom: 1px solid var(--border);
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  background: var(--bg);
+}
+.header h1 { font-size: 1.3rem; font-weight: 600; }
+.header h1 span { color: var(--blue); font-weight: 300; }
+.header-right { display: flex; align-items: center; gap: 1.5rem; font-size: 0.7rem; color: var(--text2); }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; display: inline-block; margin-right: 4px; }
+
+/* ─── Main View ─── */
+.main-view {
+  height: 100vh;
+  padding-top: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+}
+
+/* ─── Flow Layout (Scene 1 / Home) ─── */
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  transition: opacity 0.4s, transform 0.4s;
+  width: 90%;
+  max-width: 1600px;
+  justify-content: center;
+}
+.flow.hidden { opacity: 0; transform: scale(0.95); pointer-events: none; position: absolute; }
+
+/* ─── Clickable Cards ─── */
+.click-card {
+  cursor: pointer;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  position: relative;
+}
+.click-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(41,181,232,0.3);
+  box-shadow: 0 8px 30px rgba(41,181,232,0.1);
+}
+.click-card::after {
+  content: '↗'; position: absolute; top: 8px; right: 10px;
+  font-size: 0.6rem; color: var(--text3); opacity: 0;
+  transition: opacity 0.2s;
+}
+.click-card:hover::after { opacity: 1; }
+
+/* ─── Site Grid ─── */
+.sites-card { padding: 1.5rem; }
+.sites-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.site { padding: 0.7rem 1rem; text-align: center; }
+.site-name { font-size: 0.9rem; font-weight: 700; }
+.site-meta { font-size: 0.7rem; color: var(--text2); }
+.site-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--orange); animation: pulse 1.5s infinite; margin-right: 3px; }
+
+/* ─── Snowflake Hub ─── */
+.hub-card {
+  padding: 2rem 3rem;
+  background: linear-gradient(135deg, rgba(41,181,232,0.08), rgba(0,212,170,0.04));
+  border-color: rgba(41,181,232,0.2) !important;
+  text-align: center;
+  min-width: 260px;
+}
+.hub-card:hover { border-color: rgba(41,181,232,0.5) !important; box-shadow: 0 8px 40px rgba(41,181,232,0.15); }
+.hub-title { font-size: 1.4rem; font-weight: 700; color: var(--blue); }
+.hub-sub { font-size: 0.8rem; color: var(--text2); margin-top: 4px; }
+
+/* ─── Agent Grid ─── */
+.agents-card { padding: 1.5rem; }
+.agent-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.6rem; }
+.agent { text-align: center; padding: 0.5rem; border-radius: 8px; }
+.agent-icon { font-size: 1.6rem; }
+.agent-name { font-size: 0.65rem; color: var(--text2); }
+
+/* ─── Actions ─── */
+.actions-card { padding: 1.5rem; }
+.action-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0; font-size: 0.85rem; }
+.action-icon { font-size: 1.2rem; }
+
+/* ─── Connector Arrows ─── */
+.arrow {
+  display: flex; align-items: center; gap: 0;
+  position: relative; width: 60px; height: 4px;
+}
+.arrow-line { width: 100%; height: 1px; background: linear-gradient(90deg, transparent, rgba(41,181,232,0.4), transparent); }
+.arrow-particle {
+  position: absolute;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--orange); box-shadow: 0 0 10px var(--orange);
+  animation: flowRight 2.5s linear infinite;
+}
+.arrow.blue .arrow-particle { background: var(--blue); box-shadow: 0 0 10px var(--blue); }
+.arrow.green .arrow-particle { background: var(--green); box-shadow: 0 0 10px var(--green); }
+
+/* ─── Detail Panels ─── */
+.detail-panel {
+  position: absolute;
+  inset: 60px 0 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 3rem 4rem;
+  padding-top: 5rem;
+  opacity: 0;
+  transform: scale(0.95);
+  transition: opacity 0.4s, transform 0.4s;
+  pointer-events: none;
+  overflow-y: auto;
+}
+.detail-panel.active { opacity: 1; transform: scale(1); pointer-events: auto; }
+
+.back-btn {
+  position: absolute; top: 2rem; left: 3rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.5rem 1rem; color: var(--text2); font-size: 0.75rem;
+  cursor: pointer; transition: all 0.2s; z-index: 10;
+}
+.back-btn:hover { border-color: var(--blue); color: var(--text); }
+
+.detail-header { text-align: center; margin-bottom: 2.5rem; }
+.detail-header h2 { font-size: 2.4rem; font-weight: 700; }
+.detail-header h2 span { color: var(--blue); }
+.detail-header p { color: var(--text2); font-size: 1rem; margin-top: 0.5rem; max-width: 800px; margin-left: auto; margin-right: auto; }
+
+/* ─── Detail Content Layouts ─── */
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2rem;
+  max-width: 1200px;
+  width: 100%;
+}
+.detail-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem 1.8rem;
+}
+.detail-card h4 { font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+.detail-card p { font-size: 0.85rem; color: var(--text2); line-height: 1.6; }
+.detail-card .highlight { color: var(--teal); font-weight: 600; }
+
+/* Flow diagram in detail */
+.flow-diagram {
+  display: flex; align-items: center; gap: 0.8rem;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1.2rem 1.5rem; margin-bottom: 1.5rem;
+}
+.flow-node {
+  text-align: center; padding: 0.5rem 0.8rem;
+  background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+  border-radius: 8px; min-width: 90px;
+}
+.flow-node-icon { font-size: 1.3rem; }
+.flow-node-name { font-size: 0.65rem; font-weight: 600; margin-top: 2px; }
+.flow-node-meta { font-size: 0.55rem; color: var(--text2); }
+.flow-arrow { color: var(--text3); font-size: 1rem; }
+.flow-badge {
+  background: rgba(41,181,232,0.1); border: 1px solid rgba(41,181,232,0.2);
+  border-radius: 6px; padding: 0.3rem 0.6rem;
+  font-size: 0.6rem; color: var(--blue); font-weight: 600;
+}
+
+/* Value metrics */
+.metrics-row { display: flex; gap: 2.5rem; margin-bottom: 2rem; }
+.metric { text-align: center; }
+.metric-value { font-size: 2.5rem; font-weight: 800; }
+.metric-value.blue { color: var(--blue); }
+.metric-value.green { color: var(--green); }
+.metric-value.orange { color: var(--orange); }
+.metric-label { font-size: 0.7rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
+
+.cta-box {
+  background: linear-gradient(135deg, rgba(41,181,232,0.06), rgba(0,212,170,0.04));
+  border: 1px solid rgba(41,181,232,0.15); border-radius: 14px;
+  padding: 1.5rem 2.5rem; text-align: center;
+}
+.cta-box h3 { font-size: 1.3rem; margin-bottom: 0.4rem; }
+.cta-box p { font-size: 0.85rem; color: var(--text2); }
+
+/* Pain point cards */
+.pain-card {
+  background: rgba(239,68,68,0.04); border: 1px solid rgba(239,68,68,0.15);
+  border-radius: 10px; padding: 1rem 1.2rem;
+}
+.pain-card h4 { color: #f87171; }
+
+/* ─── Labels ─── */
+.card-label {
+  font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--text3); font-weight: 600; margin-bottom: 0.6rem; text-align: center;
+}
+
+/* ─── Animations ─── */
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(1.3)} }
+@keyframes flowRight { 0%{left:-6px;opacity:0} 10%{opacity:1} 90%{opacity:1} 100%{left:calc(100% + 6px);opacity:0} }
+@keyframes modalSlideUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
+
+/* ─── Modal ─── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.8);
+  z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 1; transition: opacity 0.3s;
+}
+.modal-overlay.hidden { display: none; }
+.modal-content {
+  max-width: 1000px; width: 90%;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 3rem;
+  position: relative; max-height: 85vh; overflow-y: auto;
+  animation: modalSlideUp 0.3s ease;
+}
+.modal-content h3 { font-size: 1.8rem; margin-bottom: 1.5rem; }
+.modal-section { margin-bottom: 1.5rem; }
+.modal-section h5 { font-size: 0.85rem; color: var(--text3); text-transform: uppercase; margin-bottom: 0.4rem; letter-spacing: 0.05em; }
+.modal-section p { font-size: 1rem; color: var(--text2); line-height: 1.7; }
+.modal-ref { background: rgba(41,181,232,0.05); border: 1px solid rgba(41,181,232,0.15); border-radius: 8px; padding: 0.8rem 1.2rem; font-size: 0.9rem; color: var(--blue); margin-top: 0.8rem; }
+.modal-close { position: absolute; top: 1.5rem; right: 1.5rem; cursor: pointer; font-size: 1.5rem; color: var(--text3); background: none; border: none; }
+.modal-close:hover { color: var(--text); }
+
+/* ─── Clickable detail cards in Together tab ─── */
+.detail-card.clickable { cursor: pointer; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s; }
+.detail-card.clickable:hover { transform: translateY(-2px); border-color: rgba(41,181,232,0.3); box-shadow: 0 6px 20px rgba(41,181,232,0.08); }
+.detail-card.clickable::after { content: '↗'; position: absolute; top: 8px; right: 10px; font-size: 0.6rem; color: var(--text3); opacity: 0; transition: opacity 0.2s; }
+.detail-card.clickable:hover::after { opacity: 1; }
+.detail-card.clickable { position: relative; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Glencore <span>· Operational Intelligence</span></h1>
+  <div class="header-right">
+    <span><span class="live-dot"></span> Live Architecture</span>
+    <span>AVEVA + Snowflake + SAP</span>
+  </div>
+</div>
+
+<div class="main-view">
+
+<!-- ═══ HOME: Main Flow ═══ -->
+<div class="flow" id="home">
+  <!-- Sites -->
+  <div>
+    <div class="card-label">Mine Sites</div>
+    <div class="click-card sites-card" onclick="showPanel('sites')">
+      <div class="sites-grid">
+        <div class="site"><span class="site-dot"></span><div class="site-name">KCC</div><div class="site-meta">Copper • DRC</div></div>
+        <div class="site"><span class="site-dot"></span><div class="site-name">Collahuasi</div><div class="site-meta">Copper • Chile</div></div>
+        <div class="site"><span class="site-dot"></span><div class="site-name">Antapaccay</div><div class="site-meta">Copper • Peru</div></div>
+        <div class="site"><span class="site-dot"></span><div class="site-name">Mutanda</div><div class="site-meta">Cobalt • DRC</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-particle"></div></div>
+
+  <!-- Data Sources -->
+  <div>
+    <div class="card-label">Data Sources</div>
+    <div class="click-card" style="padding:0.8rem" onclick="showPanel('integration')">
+      <div style="display:flex;flex-direction:column;gap:0.3rem;font-size:0.7rem;">
+        <div style="display:flex;align-items:center;gap:0.5rem;"><span>🏭</span> AVEVA Connect</div>
+        <div style="display:flex;align-items:center;gap:0.5rem;"><span>📦</span> SAP S/4HANA</div>
+        <div style="display:flex;align-items:center;gap:0.5rem;"><span>📊</span> Salesforce</div>
+        <div style="display:flex;align-items:center;gap:0.5rem;"><span>👷</span> Workday</div>
+        <div style="display:flex;align-items:center;gap:0.5rem;"><span>🌐</span> Marketplace</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow blue"><div class="arrow-line"></div><div class="arrow-particle"></div></div>
+
+  <!-- Snowflake Hub -->
+  <div>
+    <div class="card-label">Platform</div>
+    <div class="click-card hub-card" onclick="showPanel('platform')">
+      <div class="hub-title">❄️ SNOWFLAKE</div>
+      <div class="hub-sub">Single Governed Data Platform</div>
+    </div>
+  </div>
+
+  <div class="arrow blue"><div class="arrow-line"></div><div class="arrow-particle"></div></div>
+
+  <!-- Agents -->
+  <div>
+    <div class="card-label">AI Agents</div>
+    <div class="click-card agents-card" onclick="showPanel('agents')">
+      <div class="agent-grid">
+        <div class="agent"><div class="agent-icon">🚛</div><div class="agent-name">Fleet</div></div>
+        <div class="agent"><div class="agent-icon">💧</div><div class="agent-name">Flotation</div></div>
+        <div class="agent"><div class="agent-icon">🔮</div><div class="agent-name">Predictive</div></div>
+        <div class="agent"><div class="agent-icon">⚡</div><div class="agent-name">Energy</div></div>
+        <div class="agent"><div class="agent-icon">💰</div><div class="agent-name">SLA</div></div>
+        <div class="agent"><div class="agent-icon">📚</div><div class="agent-name">Knowledge</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow green"><div class="arrow-line"></div><div class="arrow-particle"></div></div>
+
+  <!-- Actions -->
+  <div>
+    <div class="card-label">Actions & BI</div>
+    <div class="click-card actions-card" onclick="showPanel('closedloop')">
+      <div class="action-item"><span class="action-icon">📋</span> SAP PM — POs & Work Orders</div>
+      <div class="action-item"><span class="action-icon">📊</span> Salesforce — SLA Cases</div>
+      <div class="action-item"><span class="action-icon">📱</span> Mobile — Field AI</div>
+      <div style="border-top:1px solid var(--border);margin-top:0.5rem;padding-top:0.5rem;">
+        <div class="action-item" style="font-size:0.7rem;color:var(--text3);"><span class="action-icon">📈</span> Power BI / Tableau / Sigma</div>
+        <div class="action-item" style="font-size:0.7rem;color:var(--text3);"><span class="action-icon">🛠️</span> Streamlit / Native Apps</div>
+        <div class="action-item" style="font-size:0.7rem;color:var(--text3);"><span class="action-icon">🔌</span> Any JDBC/ODBC Tool</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PANEL: Sites / Scale ═══ -->
+<div class="detail-panel" id="panel-sites">
+  <button class="back-btn" onclick="goHome()">← Back</button>
+  <div class="detail-header">
+    <h2>Multi-Site <span>Scale</span></h2>
+    <p>60+ sites. Decentralised CIOs. One unified intelligence layer.</p>
+  </div>
+  <div class="detail-grid">
+    <div class="pain-card"><h4>⚠️ Today's Pain</h4><p>Cross-site comparison requires <strong>manual Excel consolidation</strong> or slow BW queries. Each site is an island.</p></div>
+    <div class="detail-card"><h4>✅ With Snowflake</h4><p>One query across all 60 sites. Compare recovery rates KCC vs Collahuasi. <span class="highlight">Transfer best practices globally.</span></p></div>
+    <div class="pain-card"><h4>⚠️ Today's Challenge</h4><p>Point solutions often focus on <strong>individual asset predictions</strong>. The opportunity is connecting insights across sites — so a pattern learned at one operation benefits all 60.</p></div>
+    <div class="detail-card"><h4>✅ With Snowflake</h4><p>Bearing failure pattern at KCC prevents same failure at Antapaccay — <span class="highlight">before it happens.</span> Network effect.</p></div>
+  </div>
+  <div class="metrics-row" style="margin-top:2rem;">
+    <div class="metric"><div class="metric-value orange">60+</div><div class="metric-label">Sites Connectable</div></div>
+    <div class="metric"><div class="metric-value blue">1.6M t</div><div class="metric-label">Copper Target</div></div>
+    <div class="metric"><div class="metric-value green">$1B</div><div class="metric-label">Efficiency Target</div></div>
+  </div>
+</div>
+
+<!-- ═══ PANEL: Integration (AVEVA + SAP) ═══ -->
+<div class="detail-panel" id="panel-integration">
+  <button class="back-btn" onclick="goHome()">← Back</button>
+  <div class="detail-header">
+    <h2>Bridging <span>OT & IT</span></h2>
+    <p>AVEVA operational data + SAP enterprise data — unified. Zero ETL. Zero data movement.</p>
+  </div>
+  <div class="flow-diagram" style="cursor:pointer" onclick="showPanel('aveva-deep')">
+    <div class="flow-node"><div class="flow-node-icon">🏭</div><div class="flow-node-name">PI Historian</div><div class="flow-node-meta">On-prem</div></div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-node"><div class="flow-node-icon">☁️</div><div class="flow-node-name">AVEVA Connect</div><div class="flow-node-meta">Cloud</div></div>
+    <span class="flow-arrow">→</span>
+    <span class="flow-badge">ICEBERG</span>
+    <span class="flow-arrow">→</span>
+    <div class="flow-node" style="border-color:rgba(41,181,232,0.3)"><div class="flow-node-icon">❄️</div><div class="flow-node-name">Snowflake</div><div class="flow-node-meta">Zero-copy</div></div>
+    <span style="margin-left:auto;font-size:0.6rem;color:var(--blue);opacity:0.7;">Click to explore AVEVA Connect →</span>
+  </div>
+  <div class="flow-diagram">
+    <div class="flow-node"><div class="flow-node-icon">📦</div><div class="flow-node-name">SAP S/4HANA</div><div class="flow-node-meta">Private Cloud</div></div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-node"><div class="flow-node-icon">💾</div><div class="flow-node-name">BDC</div><div class="flow-node-meta">SAP Managed</div></div>
+    <span class="flow-arrow">→</span>
+    <span class="flow-badge">ICEBERG</span>
+    <span class="flow-arrow">→</span>
+    <div class="flow-node" style="border-color:rgba(41,181,232,0.3)"><div class="flow-node-icon">❄️</div><div class="flow-node-name">Snowflake</div><div class="flow-node-meta">Zero-copy</div></div>
+  </div>
+  <div class="detail-grid" style="margin-top:1rem;">
+    <div class="pain-card"><h4>⚠️ Today's Pain</h4><p>IoT data stuck at edge — <strong>pushing to SAP is too expensive</strong> and slows ERP. Time-to-insight: days.</p></div>
+    <div class="detail-card"><h4>⚡ Zero Data Movement</h4><p>Data stays in AVEVA's lake & SAP's object store. Snowflake reads via Iceberg. <span class="highlight">No pipelines to build or maintain.</span></p></div>
+    <div class="detail-card"><h4>🔓 Open Standard</h4><p>Apache Iceberg — no vendor lock-in. Same data readable by Spark, Trino, Databricks, Snowflake.</p></div>
+    <div class="detail-card"><h4>🌐 Marketplace Enrichment</h4><p>Weather, LME copper price, Eskom energy costs — <span class="highlight">already in Snowflake. Zero integration.</span></p></div>
+  </div>
+</div>
+
+<!-- ═══ PANEL: AVEVA Connect Deep Dive ═══ -->
+<div class="detail-panel" id="panel-aveva-deep">
+  <button class="back-btn" onclick="showPanel('integration')">← Back to OT & IT</button>
+  <div class="detail-header">
+    <h2><span>AVEVA Connect</span> — Value Proposition</h2>
+    <p>Your PI historians, cloud-accessible. No migration. No middleware. No new infrastructure.</p>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div style="display:flex;gap:0;margin-bottom:1.5rem;border-bottom:1px solid var(--border);">
+    <button class="tab-btn active" onclick="switchTab('connect-value', this)" style="padding:0.6rem 1.5rem;background:none;border:none;border-bottom:2px solid var(--blue);color:var(--blue);font-size:0.8rem;font-weight:600;cursor:pointer;">AVEVA Connect Value</button>
+    <button class="tab-btn" onclick="switchTab('together', this)" style="padding:0.6rem 1.5rem;background:none;border:none;border-bottom:2px solid transparent;color:var(--text2);font-size:0.8rem;font-weight:600;cursor:pointer;">The Power of Together →</button>
+  </div>
+
+  <!-- TAB 1: AVEVA Connect Value -->
+  <div class="tab-content" id="tab-connect-value">
+    <div class="detail-grid">
+      <div class="detail-card"><h4>☁️ Cloud-Native PI Data</h4><p>Your on-prem historians become cloud-queryable <strong>without moving data</strong>. AVEVA Connect streams metadata + pointers via Iceberg REST. <span class="highlight">Data stays at your site.</span></p></div>
+      <div class="detail-card"><h4>🔌 2 SQL Statements</h4><p>That's all it takes to connect:<br><code style="font-size:0.6rem;color:var(--teal)">CREATE CATALOG INTEGRATION...</code><br><code style="font-size:0.6rem;color:var(--teal)">CREATE DATABASE FROM CATALOG...</code><br><span class="highlight">Tables appear instantly. Queryable by any tool.</span></p></div>
+      <div class="detail-card"><h4>🛡️ Store & Forward</h4><p>If network drops between mine site and cloud, data is <strong>buffered at the edge</strong> and delivered in chronological order when connectivity resumes. <span class="highlight">No data loss. No reordering. Guaranteed delivery.</span></p></div>
+      <div class="detail-card"><h4>🏗️ No New Infrastructure</h4><p>No agents to install at mine sites. No middleware servers. No VPN tunnels to configure. <span class="highlight">Uses your existing PI + AVEVA Connect subscription.</span></p></div>
+      <div class="detail-card"><h4>🔓 No Lock-In</h4><p>Apache Iceberg is an <strong>open standard</strong>. Your data isn't trapped in Snowflake or AVEVA. Spark, Trino, Databricks can all read the same tables. <span class="highlight">Your choice.</span></p></div>
+      <div class="detail-card"><h4>🌍 Multi-Site Ready</h4><p>Same pattern for every site. KCC, Collahuasi, Antapaccay, Mutanda — <span class="highlight">one architecture, replicated globally.</span> Each site isolated, all queryable together.</p></div>
+      <div class="detail-card"><h4>🏷️ Data Contextualization</h4><p>Asset hierarchy, engineering units, quality codes <strong>travel with the data</strong>. Not raw tag names — <span class="highlight">business-meaningful context from day one.</span></p></div>
+      <div class="detail-card"><h4>🤖 AI-Ready From Day One</h4><p>The moment data appears in Snowflake, Cortex Agents can query it. No "data preparation phase". No feature engineering. <span class="highlight">Sensor data → AI insight in minutes.</span></p></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: The Power of Together -->
+  <div class="tab-content" id="tab-together" style="display:none;">
+    <div class="detail-header" style="margin-bottom:1rem;"><p style="font-size:0.85rem;color:var(--text2);">AVEVA operational data + Snowflake platform capabilities = unlimited use cases</p></div>
+    <div class="detail-grid" style="grid-template-columns:1fr 1fr 1fr;">
+      <div class="detail-card clickable" onclick="showModal('🔮 Predictive Maintenance','<div class=modal-section><h5>How It Works</h5><p>AI models compare live PI sensor trends against degradation curves. When deviation exceeds threshold, alerts fire + SAP PO raised.</p></div><div class=modal-section><h5>Glencore Example</h5><p>Flotation pump bearing fails → <strong>8 days early detection</strong> → $62,800 saved per event</p></div><div class=modal-ref>📎 &quot;Freeport McMoRan processes 10B+ IoT signals/day on Snowflake, optimizing leaching circuits and reducing mill downtime&quot;</div><div class=modal-ref>📎 &quot;Roche uses AVEVA PI → Snowflake for centrifuge reliability and bioreactor uptime monitoring&quot;</div>')"><h4>🔮 Predictive Maintenance</h4><p>Live bearing temps from PI + OEM thresholds + SAP maintenance history → <span class="highlight">predict failures 8 days early. Auto-raise SAP PO.</span></p></div>
+      <div class="detail-card clickable" onclick="showModal('⚡ Energy Optimisation','<div class=modal-section><h5>How It Works</h5><p>Correlate equipment power draw from PI with real-time grid pricing. Identify non-critical loads shiftable to off-peak without production impact.</p></div><div class=modal-section><h5>Glencore Example</h5><p>SAG mill secondary grinding + tailings reclaim shifted to off-peak Eskom tariffs</p></div><div class=modal-ref>📎 &quot;Valmet achieved 2-3% cost savings ($10M+) across a single pulp mill via AI/ML on Snowflake&quot;</div>')"><h4>⚡ Energy Optimisation</h4><p>Pump/mill power from PI + grid pricing from Marketplace → <span class="highlight">shift loads to off-peak. $500K-1.5M/yr per site.</span></p></div>
+      <div class="detail-card clickable" onclick="showModal('📊 Cross-Site Benchmarking','<div class=modal-section><h5>How It Works</h5><p>Same sensor types across all sites queryable in one SQL statement. Compare recovery rates, downtime %, energy per tonne across sites.</p></div><div class=modal-section><h5>Glencore Example</h5><p>&quot;Which site has best copper flotation recovery?&quot; Answer in seconds, not weeks of Excel consolidation.</p></div><div class=modal-ref>📎 &quot;A Top 5 global miner reduced cross-site reporting from 2 weeks to minutes by centralizing OT data in Snowflake&quot;</div>')"><h4>📊 Cross-Site Benchmarking</h4><p>Same sensors across 60 sites. One query: "Best flotation recovery?" <span class="highlight">Transfer best practices globally.</span></p></div>
+      <div class="detail-card clickable" onclick="showModal('🧠 ML / AI Workloads','<div class=modal-section><h5>How It Works</h5><p>Train anomaly detection models directly on historical PI data stored in Snowflake. Deploy as ML functions that score new data in real-time. No separate ML infrastructure.</p></div><div class=modal-section><h5>Glencore Example</h5><p>Train vibration anomaly model on KCC pump data → deploy across all 60 sites automatically</p></div><div class=modal-ref>📎 &quot;Cortex ML provides built-in anomaly detection, forecasting, and classification — no data science team required&quot;</div>')"><h4>🧠 ML / AI Workloads</h4><p>Train anomaly detection models on historical PI data. Deploy as Snowflake ML functions. <span class="highlight">No separate ML infrastructure. Cortex ML built in.</span></p></div>
+      <div class="detail-card clickable" onclick="showModal('📈 Advanced Analytics','<div class=modal-section><h5>How It Works</h5><p>Time-series analysis, multi-variate correlation, degradation curve fitting, yield optimisation — all in standard SQL on live OT data. Connect Power BI / Tableau directly.</p></div><div class=modal-section><h5>Glencore Example</h5><p>Correlate ore grade fluctuations with recovery rates across flotation circuits in real-time</p></div><div class=modal-ref>📎 &quot;Komatsu uses Snowflake for fleet analytics across global mining equipment deployments&quot;</div>')"><h4>📈 Advanced Analytics</h4><p>Time-series analysis, correlation studies, degradation curves, recovery rate optimisation — <span class="highlight">standard SQL on live OT data. Power BI / Tableau connected.</span></p></div>
+      <div class="detail-card clickable" onclick="showModal('📄 Document Intelligence','<div class=modal-section><h5>How It Works</h5><p>Cortex Search indexes OEM manuals, SOPs, geological surveys, incident reports. AI agents search and reason over them (RAG). Answers grounded in your own documentation.</p></div><div class=modal-section><h5>Glencore Example</h5><p>Agent finds SKF bearing bulletin and cross-references with live temperature data to recommend action</p></div><div class=modal-ref>📎 &quot;Cortex Search supports RAG over millions of documents with arctic-embed-m-v1.5 embeddings&quot;</div>')"><h4>📄 Document Intelligence</h4><p>OEM manuals, geological surveys, incident reports, safety bulletins — <span class="highlight">AI searches & reasons over unstructured docs via Cortex Search (RAG).</span></p></div>
+      <div class="detail-card clickable" onclick="showModal('🎥 Vision Analytics','<div class=modal-section><h5>How It Works</h5><p>Cortex AI processes images/video from CCTV, drones, conveyor cameras. Detect conveyor belt tears, measure stockpile volumes, verify PPE compliance at entry points.</p></div><div class=modal-section><h5>Glencore Example</h5><p>Drone footage of stockpiles → automated volume estimation. CCTV at shift change → PPE compliance verification.</p></div><div class=modal-ref>📎 &quot;Snowflake multimodal AI models (Arctic) can process images and video for industrial inspection use cases&quot;</div>')"><h4>🎥 Vision Analytics</h4><p>Conveyor belt defect detection, stockpile volume estimation, PPE compliance from CCTV — <span class="highlight">Cortex AI processes images/video. Arctic vision models.</span></p></div>
+      <div class="detail-card clickable" onclick="showModal('👷 Shift Handover AI','<div class=modal-section><h5>How It Works</h5><p>At end of shift, AI compiles all anomalies detected, actions taken, pending decisions, and equipment status into a structured handover document. Incoming shift asks questions in natural language.</p></div><div class=modal-section><h5>Glencore Example</h5><p>DRC night → day shift. AI summarizes: &quot;FP-FLOT-A06 bearing watch, HT-105 fuel diagnostic pending, SAP PO approved for Thursday&quot;</p></div><div class=modal-ref>📎 &quot;Industry research shows 20-40% of safety and downtime incidents occur at shift change. Structured AI handovers eliminate verbal miscommunication.&quot;</div>')"><h4>👷 Shift Handover AI</h4><p>All anomalies, actions, pending decisions compiled by AI into structured handover. <span class="highlight">Eliminates the 40% shift-change problem.</span></p></div>
+      <div class="detail-card clickable" onclick="showModal('🔗 Supply Chain Lineage','<div class=modal-section><h5>How It Works</h5><p>Track material from mine face → processing → concentrate → shipment → customer. Link Snowflake lineage with SAP material movements for full chain-of-custody.</p></div><div class=modal-section><h5>Glencore Example</h5><p>DRC cobalt export restrictions + EU Battery Regulation compliance. Prove provenance from pit to smelter.</p></div><div class=modal-ref>📎 &quot;Cargill uses Snowflake for Scope 3 emissions tracking across their entire supply chain&quot;</div>')"><h4>🔗 Supply Chain Lineage</h4><p>DRC cobalt restrictions, EU Battery Regulation — trace origin from mine face to smelter to customer. <span class="highlight">Proactive compliance, not reactive.</span></p></div>
+      <div class="detail-card clickable" onclick="showModal('🚛 Fleet Optimisation','<div class=modal-section><h5>How It Works</h5><p>Correlate fuel consumption with payload, road gradient, weather, tire pressure, driver behaviour. Identify which factors explain variance and optimise.</p></div><div class=modal-section><h5>Glencore Example</h5><p>Tire life improved from 3,000 to 7,000 hours by optimising driving patterns. 6 × $80K tires per truck.</p></div><div class=modal-ref>📎 &quot;A mining company improved truck tire lifespan from 3,000 to 7,000 hours using fleet analytics on Snowflake — saving $480K per truck&quot;</div>')"><h4>🚛 Fleet Optimisation</h4><p>Fuel + payload + road conditions + weather correlated across entire fleet. <span class="highlight">5-10% fuel savings. Tire life doubled ($480K/truck).</span></p></div>
+      <div class="detail-card clickable" onclick="showModal('💧 Environmental / ESG','<div class=modal-section><h5>How It Works</h5><p>Continuous monitoring of tailings dam levels, water quality sensors, emissions from PI. Automated regulatory reporting. Alerts when approaching limits.</p></div><div class=modal-section><h5>Glencore Example</h5><p>Tailings dam monitoring at KCC/Mutanda. Water quality compliance for DRC environmental regulations.</p></div><div class=modal-ref>📎 &quot;Cargill tracks Scope 3 emissions across their commodity supply chain using Snowflake&quot;</div>')"><h4>💧 Environmental / ESG</h4><p>Tailings dam levels, water quality, emissions tracking from PI sensors. <span class="highlight">Continuous compliance monitoring. Automated regulatory reporting.</span></p></div>
+      <div class="detail-card clickable" onclick="showModal('📱 Natural Language Access','<div class=modal-section><h5>How It Works</h5><p>Cortex Agents allow any worker to ask questions in English (or any language via Cortex Translate). AI writes SQL, executes on live data, returns grounded answer. No dashboard training.</p></div><div class=modal-section><h5>Glencore Example</h5><p>Field operator asks &quot;What\'s wrong with pump A06?&quot; → gets bearing temp data + OEM threshold + recommendation in one answer</p></div><div class=modal-ref>📎 &quot;Snowflake Cortex Agents are GA — configured declaratively via semantic views, no model training required&quot;</div>')"><h4>📱 Natural Language Access</h4><p>Any worker asks in English: "What's wrong with pump A06?" AI answers grounded in live data + docs. <span class="highlight">No SQL skills. No dashboard training.</span></p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PANEL: Platform / Governance ═══ -->
+<div class="detail-panel" id="panel-platform">
+  <button class="back-btn" onclick="goHome()">← Back</button>
+  <div class="detail-header">
+    <h2>One <span>Governed</span> Platform</h2>
+    <p>All your data — OT, ERP, commercial, workforce — in one place with enterprise governance.</p>
+  </div>
+  <div class="detail-grid">
+    <div class="detail-card"><h4>🏭 AVEVA Connect</h4><p>IoT/OT sensors from PI historians. Vibration, temperature, flow, pressure. <span class="highlight">Zero-copy via Iceberg.</span></p></div>
+    <div class="detail-card"><h4>📦 SAP S/4HANA</h4><p>Maintenance orders, procurement, spare parts, cost centres. <span class="highlight">BDC Clean Core — SAP manages extraction.</span></p></div>
+    <div class="detail-card"><h4>📊 Salesforce</h4><p>Customer contracts, delivery SLAs, commercial commitments. <span class="highlight">Penalty exposure calculated in real-time.</span></p></div>
+    <div class="detail-card"><h4>👷 Workday</h4><p>Shift schedules, workforce certifications, safety records. <span class="highlight">Know who's qualified for which task.</span></p></div>
+    <div class="detail-card"><h4>🌐 Marketplace</h4><p>WeatherSource, energy prices, LME copper, freight rates. <span class="highlight">Enrich with zero integration effort.</span></p></div>
+    <div class="detail-card"><h4>📄 Unstructured Documents</h4><p>OEM manuals, SOPs, incident reports, safety bulletins, geological surveys. <span class="highlight">AI searches and reasons over them via Cortex Search (RAG).</span></p></div>
+    <div class="detail-card"><h4>🎥 Video & Image Analytics</h4><p>Drone footage, CCTV, conveyor belt scans, stockpile measurement. <span class="highlight">Cortex AI processes images/video for defect detection, safety compliance, volume estimation.</span></p></div>
+    <div class="detail-card"><h4>🛡️ Horizon Governance</h4><p>RBAC per division, full audit trail, data lineage, object tagging. <span class="highlight">60 sites, one policy framework. Structured + unstructured governed together.</span></p></div>
+  </div>
+</div>
+
+<!-- ═══ PANEL: AI Agents ═══ -->
+<div class="detail-panel" id="panel-agents">
+  <button class="back-btn" onclick="goHome()">← Back</button>
+  <div class="detail-header">
+    <h2>6 <span>Autonomous</span> AI Agents</h2>
+    <p>Scanning every 30 seconds. Detecting. Predicting. Acting. With human oversight for critical decisions.</p>
+  </div>
+  <div class="detail-grid">
+    <div class="detail-card clickable" onclick="showModal('🚛 Haul Fleet Agent','<div class=modal-section><h5>HOW IT WORKS</h5><p>Queries live telemetry from 12 CAT 797F trucks via semantic view (FLEET_SEMANTIC_VIEW). Natural language → SQL. Fuel rates, coolant temps, payload, ground speed, brake temps.</p></div><div class=modal-section><h5>EDGE CAPABILITY</h5><p>Cortex Agent REST API can be called from ANY edge device — truck-mounted tablets, control room kiosks, mobile phones. The agent runs in Snowflake; the endpoint is a simple HTTPS call.</p></div><div class=modal-section><h5>WHAT IT CATCHES</h5><p>Fuel consumption anomalies correlated with payload/weather, coolant trends before overheat, brake temperature patterns indicating wear.</p></div><div class=modal-ref>📎 &quot;Komatsu uses Snowflake for fleet analytics across global mining equipment deployments&quot;</div>')"><h4>🚛 Haul Fleet Agent</h4><p>Fuel consumption, coolant temps, payload vs capacity. Flags anomalies, correlates with weather/road conditions.</p></div>
+    <div class="detail-card clickable" onclick="showModal('💧 Flotation & Tailings Agent','<div class=modal-section><h5>HOW IT WORKS</h5><p>Queries pump sensor data (bearing temps, vibration, efficiency, motor current) from 24 pumps across flotation and tailings circuits. Compares actual vs AVEVA-predicted values.</p></div><div class=modal-section><h5>EDGE CAPABILITY</h5><p>Same REST endpoint accessible from plant control room HMI or field tablet. No special client software — just HTTPS + JSON.</p></div><div class=modal-section><h5>WHAT IT CATCHES</h5><p>Bearing degradation before failure, pump efficiency drops indicating impeller wear, vibration spikes suggesting misalignment.</p></div><div class=modal-ref>📎 &quot;Roche uses AVEVA PI → Snowflake to monitor centrifuge reliability and maximize bioreactor uptime&quot;</div>')"><h4>💧 Flotation & Tailings</h4><p>Bearing temps, vibration, pump efficiency across all circuits. Compares actual vs AVEVA predicted values.</p></div>
+    <div class="detail-card clickable" onclick="showModal('🔮 Predictive Agent','<div class=modal-section><h5>HOW IT WORKS</h5><p>Runs ML-based degradation forecasting by comparing actual sensor trends against AI-predicted failure curves. Cross-references OEM knowledge base (SKF bulletins, Sulzer SOPs) for context.</p></div><div class=modal-section><h5>EDGE CAPABILITY</h5><p>Snowflake Cortex ML can train anomaly detection models centrally and push inference to edge via ML functions. Models trained on fleet-wide data, deployed per-site.</p></div><div class=modal-section><h5>ML AT THE EDGE</h5><p>Cortex ML supports model training on historical data + real-time scoring. For ultra-low-latency needs, models can be exported and run on edge hardware (ONNX format). Snowpark Container Services enables custom ML containers.</p></div><div class=modal-section><h5>WHAT IT CATCHES</h5><p>Bearing failures 8 days early, degradation rate calculations, remaining useful life estimation.</p></div><div class=modal-ref>📎 &quot;Freeport McMoRan processes 10B+ IoT signals/day on Snowflake for predictive maintenance and leaching optimization&quot;</div>')"><h4>🔮 Predictive Agent</h4><p>ML-based degradation forecasting. <span class="highlight">Detects bearing failures 8 days early.</span> Cross-references OEM bulletins.</p></div>
+    <div class="detail-card clickable" onclick="showModal('⚡ Energy & SAG Mill Agent','<div class=modal-section><h5>HOW IT WORKS</h5><p>Correlates equipment power consumption from PI with real-time electricity grid pricing. Identifies which non-critical loads (SAG mill secondary grinding, tailings reclaim) can shift to off-peak without affecting production.</p></div><div class=modal-section><h5>EDGE CAPABILITY</h5><p>Energy optimization recommendations can be pushed to SCADA/DCS systems via API for automatic load shedding. The agent provides the decision; the PLC executes.</p></div><div class=modal-section><h5>WHAT IT CATCHES</h5><p>Peak pricing windows, non-critical load identification, monthly savings calculations, demand charge optimization.</p></div><div class=modal-ref>📎 &quot;Valmet achieved 2-3% cost savings ($10M+) across a single pulp mill via energy and process optimization on Snowflake&quot;</div>')"><h4>⚡ Energy & SAG Mill</h4><p>Eskom grid pricing. Identifies when to shift SAG mill grinding + pumps to off-peak. <span class="highlight">$500K-1.5M/yr savings.</span></p></div>
+    <div class="detail-card clickable" onclick="showModal('💰 Logistics & SLA Agent','<div class=modal-section><h5>HOW IT WORKS</h5><p>Tracks copper concentrate shipment schedules against contractual SLA thresholds (98% on-time). Calculates penalty exposure, identifies root causes, proposes fleet reassignment or schedule recovery.</p></div><div class=modal-section><h5>EDGE CAPABILITY</h5><p>Commercial alerts pushed to Salesforce automatically. Field dispatch updates via SAP Transport Management API.</p></div><div class=modal-section><h5>WHAT IT CATCHES</h5><p>SLA breaches before they happen, penalty exposure quantification, root cause attribution (which truck/conveyor caused the delay).</p></div><div class=modal-ref>📎 &quot;Cargill uses Snowflake to track supply chain logistics and Scope 3 emissions across their commodity operations&quot;</div>')"><h4>💰 Logistics & SLA</h4><p>Copper concentrate shipment tracking. Penalty exposure calculation. <span class="highlight">Alerts commercial team before customer calls.</span></p></div>
+    <div class="detail-card clickable" onclick="showModal('📚 Knowledge Base Agent','<div class=modal-section><h5>HOW IT WORKS</h5><p>Cortex Search indexes 28+ industrial documents (OEM bulletins, maintenance SOPs, incident reports, safety procedures). AI searches and reasons over them using RAG (Retrieval Augmented Generation).</p></div><div class=modal-section><h5>EDGE CAPABILITY</h5><p>Field workers query the knowledge base from their phone in natural language. Same REST endpoint. Supports multilingual queries via Cortex Translate.</p></div><div class=modal-section><h5>WHAT IT ENABLES</h5><p>&quot;What\'s the max bearing temp for this pump?&quot; answered in seconds from the SKF bulletin. Incident history search. Safety procedure lookup before non-routine tasks.</p></div><div class=modal-ref>📎 &quot;Cortex Search provides enterprise RAG over millions of documents using arctic-embed-m-v1.5 embeddings with sub-second retrieval&quot;</div>')"><h4>📚 Knowledge Base</h4><p>28 OEM docs, SOPs, incident reports. AI references them automatically. <span class="highlight">Same pattern works for DRC cobalt compliance docs.</span></p></div>
+  </div>
+  <div class="pain-card" style="max-width:700px;margin-top:1.5rem;text-align:center;">
+    <h4>⚠️ The 40% Problem</h4>
+    <p>40% of safety and downtime incidents occur at <strong>shift change</strong>. The AI compiles a structured handover — no verbal miscommunication, no paper logs that don't get read.</p>
+  </div>
+  <div style="margin-top:2rem;max-width:1200px;width:100%;">
+    <div class="detail-header" style="margin-bottom:1rem;"><h2 style="font-size:1.4rem;"><span>Edge & ML</span> Capabilities</h2></div>
+    <div class="detail-grid">
+      <div class="detail-card"><h4>🌐 Cortex Agent REST API</h4><p>Any device that can make an HTTPS call can query a Cortex Agent. Truck tablets, control room kiosks, SCADA HMIs, mobile phones. <span class="highlight">No SDKs. No special clients. Just REST.</span></p></div>
+      <div class="detail-card"><h4>🧠 ML at the Edge</h4><p>Train models centrally on fleet-wide data in Snowflake (Cortex ML). Export to ONNX for edge deployment. Or use Snowpark Container Services for custom inference containers. <span class="highlight">Central training, distributed inference.</span></p></div>
+      <div class="detail-card"><h4>🔮 Real-Time Scoring</h4><p>Cortex ML functions score new data as it arrives. No batch. Anomaly detection, classification, forecasting — all available as SQL functions callable from any application.</p></div>
+      <div class="detail-card"><h4>🌍 Multilingual Edge Access</h4><p>Cortex Translate enables any language at the edge. DRC operators in French, Chilean operators in Spanish — same agent, same data, translated responses. <span class="highlight">No language barrier.</span></p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PANEL: Closed Loop ═══ -->
+<div class="detail-panel" id="panel-closedloop">
+  <button class="back-btn" onclick="goHome()">← Back</button>
+  <div class="detail-header">
+    <h2>The <span>Closed Loop</span></h2>
+    <p>Detect → Analyze → Recommend → Execute. This is what point solutions can't do.</p>
+  </div>
+  <!-- Vertical flow diagram -->
+  <div style="display:flex;gap:3rem;align-items:flex-start;max-width:1200px;width:100%;">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:1rem;">
+      <div class="detail-card" style="text-align:center;width:100%;"><h4>🏭 AVEVA PI (live sensors)</h4><p>Terabytes of vibration, temperature, pressure, flow data streaming continuously</p></div>
+      <div style="font-size:1.5rem;color:var(--orange);">↓</div>
+      <div class="detail-card" style="text-align:center;width:100%;"><h4>🤖 6 AI Agents (scanning every 30s)</h4><p>Autonomous monitoring — no human trigger required</p></div>
+      <div style="font-size:1.5rem;color:var(--blue);">↓</div>
+      <div class="detail-card" style="text-align:center;width:100%;"><h4>🔍 Cross-Domain Analysis</h4><p>Sensor data + OEM docs + weather + maintenance history + contracts — all correlated</p></div>
+      <div style="font-size:1.5rem;color:var(--blue);">↓</div>
+      <div class="detail-card" style="text-align:center;width:100%;"><h4>👤 Human-in-the-Loop</h4><p>Critical decisions require approval. Low-risk actions auto-approved by governance policy.</p></div>
+      <div style="font-size:1.5rem;color:var(--green);">↓</div>
+      <div style="display:flex;gap:1rem;width:100%;">
+        <div class="detail-card" style="text-align:center;flex:1;"><h4>📋 SAP PO</h4><p>Parts ordered</p></div>
+        <div class="detail-card" style="text-align:center;flex:1;"><h4>📊 Salesforce</h4><p>SLA case</p></div>
+        <div class="detail-card" style="text-align:center;flex:1;"><h4>📱 Mobile</h4><p>Field guided</p></div>
+      </div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:1rem;">
+      <div class="pain-card"><h4>⚠️ The Orchestration Gap</h4><p>Predictive tools can detect a failure is coming. Fleet tools can optimise a single cycle. But <strong>who raises the SAP PO? Who alerts the commercial team? Who reassigns the fleet?</strong> That's the orchestration layer — connecting prediction to action across systems.</p></div>
+      <div class="detail-card"><h4>📊 Quantified Value (per site / year)</h4>
+        <p style="margin-top:0.5rem;">
+          <strong style="color:var(--green)">1-3%</strong> — Reduction in unplanned downtime (predictive maintenance)<br>
+          <strong style="color:var(--green)">8-15%</strong> — Energy cost reduction (load shifting to off-peak)<br>
+          <strong style="color:var(--green)">5-10%</strong> — Fleet fuel efficiency improvement<br>
+          <strong style="color:var(--green)">2-4 weeks</strong> — Earlier failure detection vs current methods<br>
+          <strong style="color:var(--green)">80%</strong> — Reduction in time-to-insight (days → minutes)<br>
+          <br><em style="color:var(--text3);">Valmet: 2-3% cost savings ($10M+) across a single pulp mill via AI/ML on Snowflake</em>
+        </p>
+      </div>
+      <div class="detail-card" style="border-color:rgba(239,68,68,0.2);"><h4 style="color:#f87171;">⚠️ The 40% Problem: Shift Change</h4>
+        <p style="margin-top:0.5rem;">
+          <strong>Today:</strong> Verbal handover. Paper logs that don't get read. Critical context lost.<br><br>
+          <strong>With AI:</strong><br>
+          • Automated shift summary — every anomaly, action, pending decision compiled<br>
+          • Natural language — incoming shift asks "what do I need to know?"<br>
+          • Aggregation — C-level sees daily digest of all 60 sites, not 60 separate reports
+        </p>
+      </div>
+      <div onclick="showPanel('value')" class="detail-card" style="cursor:pointer;border-color:rgba(41,181,232,0.2);text-align:center;"><h4 style="color:var(--blue);">View Full Value Breakdown →</h4></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PANEL: Value / Actions ═══ -->
+<div class="detail-panel" id="panel-value">
+  <button class="back-btn" onclick="goHome()">← Back</button>
+  <div class="detail-header">
+    <h2>Quantified <span>Value</span></h2>
+    <p>From prediction to action. Closed loop across SAP, Salesforce, and the field.</p>
+  </div>
+  <div class="metrics-row">
+    <div class="metric"><div class="metric-value green">1-3%</div><div class="metric-label">Downtime Reduction / Site</div></div>
+    <div class="metric"><div class="metric-value blue">8-15%</div><div class="metric-label">Energy Cost Reduction</div></div>
+    <div class="metric"><div class="metric-value orange">2-4 wks</div><div class="metric-label">Earlier Failure Detection</div></div>
+    <div class="metric"><div class="metric-value green">80%</div><div class="metric-label">Faster Time-to-Insight</div></div>
+  </div>
+  <div class="detail-grid">
+    <div class="detail-card"><h4>📋 SAP Integration</h4><p>Predicted failure → SAP Purchase Order generated automatically. Correct part, vendor, cost centre, aligned with maintenance window.</p></div>
+    <div class="detail-card"><h4>📊 Salesforce Integration</h4><p>SLA breach detected → Case created, commercial team alerted, penalty exposure calculated. <span class="highlight">Before the customer calls.</span></p></div>
+    <div class="detail-card"><h4>🚛 Fleet Reassignment</h4><p>Truck down → AI proposes rerouting healthy truck via SAP Transport Management. Minimises SLA impact.</p></div>
+    <div class="detail-card"><h4>📱 Field Worker AI</h4><p>Natural language answers grounded in live sensor data + OEM docs. <span class="highlight">3 data sources in one answer, on their phone.</span></p></div>
+  </div>
+  <div class="cta-box" style="margin-top:1.5rem;">
+    <h3>One site. One connection. 4 weeks to first insight.</h3>
+    <p>Which site do you want to start with?</p>
+  </div>
+</div>
+
+</div><!-- /main-view -->
+
+<!-- Modal Overlay -->
+<div class="modal-overlay hidden" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+function showPanel(id) {
+  document.getElementById('home').classList.add('hidden');
+  document.querySelectorAll('.detail-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+}
+function goHome() {
+  document.querySelectorAll('.detail-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('home').classList.remove('hidden');
+}
+function switchTab(tabId, btn) {
+  const panel = btn.closest('.detail-panel');
+  panel.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+  panel.querySelectorAll('.tab-btn').forEach(b => { b.style.borderBottomColor = 'transparent'; b.style.color = 'var(--text2)'; });
+  document.getElementById('tab-' + tabId).style.display = 'block';
+  btn.style.borderBottomColor = 'var(--blue)';
+  btn.style.color = 'var(--blue)';
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const modal = document.getElementById('modal-overlay');
+    if (!modal.classList.contains('hidden')) { closeModal(); return; }
+    e.preventDefault(); goHome();
+  }
+  if (e.key === 'Backspace') { e.preventDefault(); goHome(); }
+});
+function showModal(title, content) {
+  document.getElementById('modal-title').innerHTML = title;
+  document.getElementById('modal-body').innerHTML = content;
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+function closeModal(e) {
+  if (e && e.target && e.target !== document.getElementById('modal-overlay')) return;
+  document.getElementById('modal-overlay').classList.add('hidden');
+}
+</script>
+</body>
+</html>

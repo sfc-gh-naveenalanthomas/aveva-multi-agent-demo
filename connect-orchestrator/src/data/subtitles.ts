@@ -12,11 +12,11 @@ export interface SubtitleEntry {
 // ─── Agent calling subtitles (per agent ID) ──────────────────────────────────
 export const AGENT_CALLING_SUBTITLES: Record<string, SubtitleEntry> = {
   fleet: {
-    text: 'Fleet Agent is querying real-time telemetry from 10 mining haul trucks — checking fuel rates, engine temps, and ground speed for anomalies.',
+    text: 'Haul Fleet Agent is querying real-time telemetry from 12 CAT 797F haul trucks — checking fuel rates, engine temps, and payload for anomalies.',
     phase: 'SCANNING',
   },
   field: {
-    text: 'Field Operator Agent is scanning 20 pump bearings for temperature drift, vibration spikes, and efficiency degradation.',
+    text: 'Flotation & Tailings Agent is scanning 24 pump bearings across flotation circuits and tailings reclaim for temperature drift and vibration spikes.',
     phase: 'SCANNING',
   },
   knowledge: {
@@ -24,15 +24,15 @@ export const AGENT_CALLING_SUBTITLES: Record<string, SubtitleEntry> = {
     phase: 'ANALYZING',
   },
   predictive: {
-    text: 'Predictive Agent is running ML-based bearing degradation forecasts — comparing actual trends against AI-predicted failure curves.',
+    text: 'Predictive Agent is running ML-based degradation forecasts on flotation pumps — comparing actual trends against AI-predicted failure curves.',
     phase: 'ANALYZING',
   },
   energy: {
-    text: 'Energy Optimizer is pulling live ERCOT day-ahead electricity prices and identifying cost-shift windows for non-critical pump operations.',
+    text: 'Energy & SAG Mill Agent is pulling live Eskom grid pricing and identifying cost-shift windows for SAG mill grinding and non-critical pump operations.',
     phase: 'ANALYZING',
   },
   cost: {
-    text: 'Cost & SLA Agent is evaluating on-time delivery rates against contractual thresholds and calculating penalty exposure.',
+    text: 'Logistics & SLA Agent is evaluating copper concentrate shipment schedules against contractual thresholds and calculating penalty exposure.',
     phase: 'ANALYZING',
   },
 }

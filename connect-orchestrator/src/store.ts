@@ -77,12 +77,12 @@ interface SwarmState {
 // ─── Store ───────────────────────────────────────────────────────────────────
 export const useSwarmStore = create<SwarmState>((set, get) => ({
   agents: [
-    { id: 'fleet', name: 'Fleet & Haulage', icon: '🚛', status: 'idle', tools: ['AVEVA PI', 'Snowflake IoT'] },
-    { id: 'field', name: 'Pump & Water Ops', icon: '💧', status: 'idle', tools: ['AVEVA Predictive', 'SAP PM'] },
+    { id: 'fleet', name: 'Haul Fleet (Pit Ops)', icon: '🚛', status: 'idle', tools: ['AVEVA PI', 'Snowflake IoT'] },
+    { id: 'field', name: 'Flotation & Tailings', icon: '💧', status: 'idle', tools: ['AVEVA Predictive', 'SAP PM'] },
     { id: 'knowledge', name: 'Knowledge Base', icon: '📚', status: 'idle', tools: ['Cortex Search', 'OEM Docs'] },
     { id: 'predictive', name: 'Predictive Maint.', icon: '🔮', status: 'idle', tools: ['Cortex ML', 'AVEVA Insight'] },
-    { id: 'energy', name: 'Energy & Grid', icon: '⚡', status: 'idle', tools: ['ERCOT Prices', 'Pump Load'] },
-    { id: 'cost', name: 'Cost & Logistics', icon: '💰', status: 'idle', tools: ['SAP ERP', 'SLA Contracts'] },
+    { id: 'energy', name: 'Energy & SAG Mill', icon: '⚡', status: 'idle', tools: ['Eskom Grid', 'Mill Load'] },
+    { id: 'cost', name: 'Logistics & SLA', icon: '💰', status: 'idle', tools: ['SAP TM', 'Concentrate Contracts'] },
   ],
   activeAgent: null,
   traces: [],

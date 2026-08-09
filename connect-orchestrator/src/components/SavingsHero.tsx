@@ -50,8 +50,9 @@ export function SavingsHero() {
     prevSavingsRef.current = totalSavings
   }, [totalSavings])
 
-  // Agent ROI multiplier
-  const roi = telemetry.computeCost > 0 ? Math.round(totalSavings / telemetry.computeCost) : 0
+  // Agent ROI multiplier (capped at 500x for display)
+  const rawRoi = telemetry.computeCost > 0 ? Math.round(totalSavings / telemetry.computeCost) : 0
+  const roi = Math.min(rawRoi, 500)
 
   return (
     <div className="rounded-2xl border border-emerald-500/20 bg-gradient-to-r from-emerald-500/[0.06] via-transparent to-blue-500/[0.04] backdrop-blur-xl px-5 py-4 glass-panel relative overflow-hidden">

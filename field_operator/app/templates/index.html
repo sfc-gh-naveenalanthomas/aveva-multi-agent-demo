@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AVEVA Snowline</title>
+<title>Glencore KCC Field AI</title>
 <style>
 /* ═══════════════════════════════════════════════════════════════════
    AVEVA Snowline — Photorealistic iPhone Mockup
@@ -549,7 +549,7 @@ body {
         <div class="push-notif" id="pushNotif">
             <div class="push-header">
                 <div class="push-app-icon">!</div>
-                <div class="push-app-name">AVEVA Snowline</div>
+                <div class="push-app-name">Glencore Field AI</div>
                 <div class="push-time">now</div>
             </div>
             <div class="push-title">&#9888;&#65039; COOLANT ALERT — Truck 108</div>
@@ -575,7 +575,7 @@ body {
     <div class="app-header" style="display:flex; align-items:center;">
         <div class="app-icon">AI</div>
         <div>
-            <div class="app-name">AVEVA Snowline</div>
+            <div class="app-name">Glencore Field AI</div>
             <div class="app-status"><span class="dot"></span> <span id="statusText">Connected &mdash; Live Data</span></div>
         </div>
         <div class="lang-toggle">
@@ -589,11 +589,11 @@ body {
     <div class="persona-bar">
         <div class="persona-tab active" onclick="switchPersona('manager', this)">
             <div class="p-icon">&#128188;</div>
-            <div class="p-name">Plant Manager</div>
+            <div class="p-name">Pit Superintendent</div>
         </div>
         <div class="persona-tab" onclick="switchPersona('driver', this)">
             <div class="p-icon">&#128666;</div>
-            <div class="p-name">Truck Operator</div>
+            <div class="p-name">Haul Operator</div>
         </div>
         <div class="persona-tab" onclick="switchPersona('planner', this)">
             <div class="p-icon">&#128736;</div>
@@ -718,44 +718,44 @@ const i18n = {
     en: {
         status: 'Connected &mdash; Live Data',
         placeholder: 'Ask about equipment, safety...',
-        meta: (elapsed) => `AVEVA Snowline &bull; ${elapsed}s &bull; Grounded in AVEVA + Knowledge Base`,
+        meta: (elapsed) => `Glencore KCC &bull; ${elapsed}s &bull; Grounded in AVEVA + Knowledge Base`,
         translatedMeta: null,
         waitingLog: 'Waiting for first message...',
-        pushTitle: '&#9888;&#65039; COOLANT ALERT — Truck 108',
-        pushBody: 'Engine coolant temperature spiking. Check latest readings from AVEVA Connect. Tap for AI guidance.',
+        pushTitle: '&#9888;&#65039; COOLANT ALERT — HT-108',
+        pushBody: 'Engine coolant temperature spiking on haul road. Check latest readings. Tap for AI guidance.',
         personas: {
-            manager: 'Plant Manager',
-            driver: 'Truck Operator',
+            manager: 'Pit Superintendent',
+            driver: 'Haul Operator',
             planner: 'Maint. Planner'
         },
         alerts: {
             manager: [
                 { cls:'crit', tag:'CRITICAL', time:'Live data',
-                  title:'Truck 108 — Coolant Running Hot',
-                  body:'Engine coolant trending near 96°C. Tap for AI guidance.' },
+                  title:'HT-108 — Coolant Running Hot',
+                  body:'Engine coolant trending near 96°C on main pit haul road.' },
                 { cls:'warn', tag:'WARNING', time:'Live data',
-                  title:'Pump DMA04 — Bearing Deviation',
-                  body:'PMP-DMA04A-06 bearing temps above prediction.' }
+                  title:'Flotation Pump FP-FLOT-A06 — Bearing Drift',
+                  body:'Thrust bearing temps above AVEVA prediction by 3°C.' }
             ],
             driver: [
                 { cls:'crit', tag:'URGENT', time:'Now',
                   title:'Your Truck — Coolant Alert',
-                  body:'Truck 108 coolant may be spiking. Check now.' },
+                  body:'HT-108 coolant spiking. Check before next load.' },
                 { cls:'warn', tag:'CAUTION', time:'Start of shift',
                   title:'Brake Temperature Warning',
-                  body:'Check Truck 108 brake temps before hauling.' }
+                  body:'Check HT-108 brake temps before hauling to crusher.' }
             ],
             planner: [
                 { cls:'crit', tag:'OVERDUE', time:'Priority 1',
-                  title:'PMP-DMA02D-21 — High Run Hours',
-                  body:'Run hours may exceed 2400h maintenance interval.' },
+                  title:'FP-FLOT-B03 — High Run Hours',
+                  body:'Run hours approaching 2800h maintenance interval.' },
                 { cls:'warn', tag:'PLAN', time:'This week',
-                  title:'Truck 108 — Coolant Follow-Up',
-                  body:'Plan inspection after high coolant readings.' }
+                  title:'HT-108 — Coolant Follow-Up',
+                  body:'Plan inspection after repeated high coolant readings.' }
             ]
         },
         chips: {
-            manager: ['Fleet overview','Pump health','Worst performers','Run hours check'],
+            manager: ['Fleet overview','Flotation pump health','Worst performers','Run hours check'],
             driver: ['Coolant check','Brake temps','Fuel usage','End-of-shift'],
             planner: ['Parts needed','Priority ranking','Cost comparison','Pump efficiency']
         }
